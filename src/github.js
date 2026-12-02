@@ -115,73 +115,6 @@ async function attempt(fn) {
   }
 }
 
-const esc = (s) =>
-  String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-
-function renderIndexHtml(registry) {
-  const games = Object.entries(registry || {})
-    .map(([slug, g]) => ({ slug, ...g }))
-    .sort((a, b) => (b.updated || '').localeCompare(a.updated || '') || (a.title || '').localeCompare(b.title || ''));
-
-  const cards = games.length
-    ? games
-        .map(
-          (g) => `      <a class="card" href="./games/${encodeURIComponent(g.slug)}/">
-        <div class="card-title">${esc(g.title || g.slug)}</div>
-        <div class="card-meta">โดย ${esc(g.owner || '-')} · ${esc(g.updated || '-')}</div>
-        <div class="card-action">เล่นเกม →</div>
-      </a>`
-        )
-        .join('\n')
-    : `      <div class="empty">ยังไม่มีเกมในระบบ</div>`;
-
-  return `<!doctype html>
-<html lang="th">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ศูนย์รวมเกม</title>
-  <style>
-    :root{--bg:#faf9f6;--card:#ffffff;--line:#e7e5e0;--fg:#1c1917;--mut:#78716c;--acc:#1c1917}
-    *{box-sizing:border-box;border-radius:0}
-    body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Noto Sans Thai",sans-serif}
-    header{background:var(--card);border-bottom:1px solid var(--line);padding:24px 20px}
-    .wrap{max-width:960px;margin:0 auto}
-    header h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.2px}
-    header p{margin:4px 0 0;color:var(--mut);font-size:14px}
-    main{padding:28px 20px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
-    .card{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);padding:20px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
-    .card:hover{border-color:var(--acc);transform:translateY(-2px)}
-    .card-title{font-size:18px;font-weight:600;word-break:break-word}
-    .card-meta{font-size:13px;color:var(--mut)}
-    .card-action{margin-top:auto;padding-top:10px;font-size:14px;font-weight:600;color:var(--acc)}
-    .empty{grid-column:1/-1;background:var(--card);border:1px solid var(--line);padding:32px;text-align:center;color:var(--mut)}
-  </style>
-</head>
-<body>
-  <header>
-    <div class="wrap">
-      <h1>ศูนย์รวมเกม</h1>
-      <p>รายการเกมทั้งหมด (${games.length} เกม) — คลิกที่การ์ดเพื่อเปิดเล่น</p>
-    </div>
-  </header>
-  <main>
-    <div class="wrap">
-      <div class="grid">
-${cards}
-      </div>
-    </div>
-  </main>
-</body>
-</html>
-`;
-}
-
 async function once(fn) {
   const { branch } = cfg();
   const ref = await gh('GET', `/git/ref/heads/${encodeURIComponent(branch)}`);
@@ -225,12 +158,6 @@ async function once(fn) {
     mode: '100644',
     type: 'blob',
     content: JSON.stringify(plan.registry, null, 2) + '\n',
-  });
-  entries.push({
-    path: 'index.html',
-    mode: '100644',
-    type: 'blob',
-    content: renderIndexHtml(plan.registry),
   });
 
   const newTree = await gh('POST', '/git/trees', { base_tree: commit.tree.sha, tree: entries });
