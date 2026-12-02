@@ -180,3 +180,5 @@ body{line-height:1.65}
 .user-meta{display:flex;flex-direction:column;line-height:1.15}
 .user-meta strong{font-size:.88rem;font-weight:700;color:var(--ink)}
 .user-meta small{font-size:.68rem;font-weight:600;letter-spacing:.08em;color:var(--orange-deep)}
+.user-chip{border-radius:var(--r);padding:6px 14px}
+.user-meta small{font-size:.7rem;letter-spacing:.02em}

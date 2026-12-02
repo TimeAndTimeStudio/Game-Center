@@ -79,16 +79,18 @@
   }
 
   function renderUser() {
+    const role = state.admin
+      ? 'ผู้ดูแลระบบ (Admin) · จัดการเกมของทุกคนได้'
+      : 'ผู้ใช้งาน · จัดการได้เฉพาะเกมของตัวเอง';
     $('#userbox').replaceChildren(
       h(
         'div',
-        { class: 'user-chip', title: `ผู้ใช้: ${state.user}` },
-        h('span', { class: 'avatar' }, (state.user || '?').charAt(0).toUpperCase()),
+        { class: 'user-chip', title: role },
         h(
           'span',
           { class: 'user-meta' },
           h('strong', {}, state.user),
-          h('small', {}, state.admin ? 'ผู้ดูแลระบบ' : 'ผู้ใช้งาน')
+          h('small', {}, role)
         )
       ),
       h('button', { class: 'btn', onclick: logout }, 'ออกจากระบบ')
