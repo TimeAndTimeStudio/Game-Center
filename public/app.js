@@ -160,7 +160,6 @@
       const { games } = await api('/my/games');
       $('#grid-mine').replaceChildren(...games.map(card));
       $('#empty-mine').hidden = games.length > 0;
-      $('#stat-count').textContent = games.length;
     } catch (e) {
       toast(e.message, true);
     }
