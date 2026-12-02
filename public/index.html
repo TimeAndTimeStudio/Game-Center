@@ -3,26 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ศูนย์รวมเกม (Game Center)</title>
+  <title>ศูนย์รวมเกม | Time And Time Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <section id="login-view" class="login-wrap" hidden>
-    <form id="login-form" class="card form login-card">
-      <h1>ศูนย์รวมเกม</h1>
-      <p class="muted">เข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่านที่ได้รับ เพื่ออัพโหลด จัดการ และเล่นเกมของคุณ</p>
-      <label>ชื่อผู้ใช้
-        <input id="l-user" autocomplete="username" placeholder="กรอกชื่อผู้ใช้ของคุณ" required>
-      </label>
-      <label>รหัสผ่าน
-        <input id="l-pass" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน" required>
-      </label>
-      <p id="login-err" class="error"></p>
-      <button class="btn primary" type="submit">เข้าสู่ระบบ</button>
-    </form>
+  <!-- ===== หน้าเข้าสู่ระบบ: แบ่ง 2 ฝั่ง ===== -->
+  <section id="login-view" class="login-split" hidden>
+    <div class="login-side">
+      <p class="eyebrow">Time <span class="amp">&amp;</span> Time Studio</p>
+      <h1 class="login-big">จัดการเกม<br>ของคุณ<br><em>ได้ในที่เดียว</em></h1>
+      <p class="login-desc">อัพโหลดเกมเว็บเป็นไฟล์ .zip แล้วรับลิงก์สำหรับแชร์ให้คนอื่นเล่นได้ทันที</p>
+    </div>
+    <div class="login-main">
+      <form id="login-form" class="form login-card">
+        <h2>เข้าสู่ระบบ</h2>
+        <p class="muted">กรอกชื่อผู้ใช้และรหัสผ่านที่ได้รับเพื่อเริ่มใช้งาน</p>
+        <label>ชื่อผู้ใช้
+          <input id="l-user" autocomplete="username" placeholder="กรอกชื่อผู้ใช้ของคุณ" required>
+        </label>
+        <label>รหัสผ่าน
+          <input id="l-pass" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน" required>
+        </label>
+        <p id="login-err" class="error"></p>
+        <button class="btn primary" type="submit">เข้าสู่ระบบ</button>
+      </form>
+    </div>
   </section>
 
-  <div id="app" hidden>
+  <!-- ===== แอปหลัก ===== -->
+  <div id="app" class="app" hidden>
     <header class="top">
       <h1>Time <span class="amp">&amp;</span> Time · ศูนย์รวมเกม</h1>
       <nav id="tabs">
@@ -32,28 +44,42 @@
       <div id="userbox"></div>
     </header>
 
+    <section class="banner">
+      <div class="banner-in">
+        <div>
+          <p class="eyebrow" id="banner-eyebrow">แดชบอร์ด</p>
+          <h2 id="banner-title">เกมของฉัน</h2>
+          <p id="banner-desc" class="banner-desc">รายการเกมทั้งหมดของคุณ คัดลอกลิงก์ แก้ไข หรือลบได้จากที่นี่</p>
+        </div>
+        <div class="stat">
+          <strong id="stat-count">0</strong>
+          <span>เกมในระบบ</span>
+        </div>
+      </div>
+    </section>
+
     <main>
       <section id="view-mine">
-        <div id="grid-mine" class="grid"></div>
-        <div id="empty-mine" class="card" hidden>
+        <div id="grid-mine" class="list"></div>
+        <div id="empty-mine" class="card empty" hidden>
           <h3>ยังไม่มีเกมในระบบ</h3>
-          <p class="muted">กดที่แถบ <strong>“อัพโหลดเกม”</strong> ด้านบน แล้วเลือกไฟล์ <code>.zip</code> ของเกมคุณเพื่อเริ่มเพิ่มเกมแรกได้เลย</p>
+          <p class="muted">กดแถบ <strong>“อัพโหลดเกม”</strong> ด้านบน แล้วเลือกไฟล์ <code>.zip</code> ของเกมคุณเพื่อเพิ่มเกมแรกได้เลย</p>
         </div>
       </section>
 
-      <section id="view-upload" hidden>
+      <section id="view-upload" class="split" hidden>
         <form id="upload-form" class="card form">
           <h2 id="upload-title">อัพโหลดเกมใหม่</h2>
-          <p id="upload-desc" class="muted">อัพโหลดเกมเว็บของคุณในรูปแบบไฟล์ .zip ระบบจะนำขึ้นเซิร์ฟเวอร์และสร้างลิงก์สำหรับเปิดเล่นให้อัตโนมัติ</p>
+          <p id="upload-desc" class="muted">อัพโหลดเกมเว็บของคุณในรูปแบบไฟล์ .zip ระบบจะสร้างลิงก์สำหรับเปิดเล่นให้อัตโนมัติ</p>
 
           <label>ชื่อเกม (แสดงบนหน้าเว็บ)
             <input id="f-title" maxlength="60" placeholder="เช่น เกมยิงอวกาศ, ผจญภัยในป่า" required>
-            <span class="hint">ตั้งได้ทั้งภาษาไทยและภาษาอังกฤษ ความยาวไม่เกิน 60 ตัวอักษร</span>
+            <span class="hint">ตั้งได้ทั้งภาษาไทยและภาษาอังกฤษ ไม่เกิน 60 ตัวอักษร</span>
           </label>
 
           <label id="slug-row">รหัสลิงก์เกม (ไม่บังคับ)
-            <input id="f-slug" maxlength="40" pattern="[a-z0-9\-]*" placeholder="เว้นว่างไว้เพื่อให้ระบบสร้างให้อัตโนมัติ เช่น space-shooter">
-            <span class="hint">ใช้เป็นชื่อลิงก์ท้าย URL ของเกม (ใช้ได้เฉพาะตัวพิมพ์เล็ก a–z, ตัวเลข 0–9 และขีดกลาง -) ห้ามซ้ำกับเกมที่มีอยู่แล้ว</span>
+            <input id="f-slug" maxlength="40" pattern="[a-z0-9\-]*" placeholder="เช่น space-shooter (เว้นว่าง = สร้างให้อัตโนมัติ)">
+            <span class="hint">ใช้เป็นชื่อลิงก์ท้าย URL (a–z, 0–9 และ - เท่านั้น) ห้ามซ้ำกับเกมที่มีอยู่แล้ว</span>
           </label>
 
           <label>ไฟล์เกม (.zip เท่านั้น)
@@ -62,10 +88,8 @@
               <button class="btn" id="f-zip-btn" type="button">เลือกไฟล์ .zip</button>
               <span id="f-zip-name" class="file-name muted">ยังไม่ได้เลือกไฟล์</span>
             </div>
-            <span class="hint">ภายในไฟล์ .zip ต้องมีไฟล์ <code>index.html</code> เป็นหน้าแรกของเกม (ถ้าบีบอัดมาทั้งโฟลเดอร์ ระบบจะแยกไฟล์ข้างในให้อัตโนมัติ)</span>
+            <span class="hint">ภายในต้องมี <code>index.html</code> เป็นหน้าแรก (ถ้าบีบอัดมาทั้งโฟลเดอร์ ระบบแยกให้อัตโนมัติ)</span>
           </label>
-
-          <p class="muted">ประเภทไฟล์ที่รองรับภายใน .zip: หน้าเว็บ (html, css, js), รูปภาพ, เสียง, ฟอนต์, ข้อมูล (json) และไฟล์เกมเว็บ (wasm)</p>
 
           <div class="row">
             <button class="btn primary" id="f-submit" type="submit">อัพโหลดเกม</button>
@@ -73,28 +97,39 @@
           </div>
           <p id="upload-status" class="muted"></p>
         </form>
+
+        <aside class="card guide">
+          <p class="eyebrow">ขั้นตอนสั้นๆ</p>
+          <ol>
+            <li><strong>เตรียมเกม</strong><span>รวมไฟล์เกมแล้วบีบอัดเป็น .zip โดยมี index.html อยู่ชั้นนอกสุด</span></li>
+            <li><strong>กรอกข้อมูล</strong><span>ตั้งชื่อเกม และรหัสลิงก์ (ถ้าต้องการ)</span></li>
+            <li><strong>อัพโหลด</strong><span>กดปุ่มอัพโหลด แล้วรอประมาณ 1 นาที</span></li>
+            <li><strong>แชร์ลิงก์</strong><span>กลับไปหน้า “เกมของฉัน” แล้วกด “คัดลอกลิงก์”</span></li>
+          </ol>
+          <p class="hint">รองรับไฟล์: html, css, js, รูปภาพ, เสียง, ฟอนต์, json, wasm</p>
+        </aside>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="in">
+        <p>© 2026 <span>Time And Time Studio</span> สงวนลิขสิทธิ์</p>
+        <p>ศูนย์รวมเกม · ทำด้วยความใส่ใจ</p>
+      </div>
+    </footer>
   </div>
 
   <dialog id="confirm-dialog" class="confirm-dialog">
     <div class="confirm-body">
       <h3 id="confirm-title">ยืนยันการลบเกม</h3>
       <p id="confirm-msg" class="muted"></p>
-      <p class="hint">การลบจะลบไฟล์เกมทั้งหมดออกจากระบบอย่างถาวรและไม่สามารถกู้คืนได้</p>
+      <p class="hint">การลบจะลบไฟล์เกมทั้งหมดอย่างถาวรและกู้คืนไม่ได้</p>
       <div class="row confirm-actions">
         <button class="btn" id="confirm-cancel" type="button">ยกเลิก</button>
         <button class="btn danger" id="confirm-ok" type="button">ยืนยันการลบถาวร</button>
       </div>
     </div>
   </dialog>
-
-  <footer class="site-footer">
-    <div class="in">
-      <p>© 2026 <span>Time And Time Studio</span> สงวนลิขสิทธิ์</p>
-      <p>ศูนย์รวมเกม · ทำด้วยความใส่ใจ</p>
-    </div>
-  </footer>
 
   <div id="toast" hidden></div>
   <script src="app.js"></script>

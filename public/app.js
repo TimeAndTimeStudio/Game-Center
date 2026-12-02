@@ -91,6 +91,12 @@
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     $('#view-mine').hidden = tab !== 'mine';
     $('#view-upload').hidden = tab !== 'upload';
+    const mine = tab === 'mine';
+    $('#banner-eyebrow').textContent = mine ? 'แดชบอร์ด' : 'เพิ่มเกมใหม่';
+    $('#banner-title').textContent = mine ? (state.admin ? 'จัดการเกมทั้งหมด' : 'เกมของฉัน') : 'อัพโหลดเกม';
+    $('#banner-desc').textContent = mine
+      ? 'รายการเกมทั้งหมดของคุณ คัดลอกลิงก์ แก้ไข หรือลบได้จากที่นี่'
+      : 'เลือกไฟล์ .zip ตั้งชื่อเกม แล้วระบบจะสร้างลิงก์ให้อัตโนมัติ';
     if (tab === 'mine') loadMine();
     if (tab === 'upload') resetForm();
   }
@@ -117,18 +123,22 @@
 
   function card(g) {
     return h(
-      'div',
-      { class: 'card game' },
-      h('h3', {}, g.title),
-      h('div', { class: 'muted' }, `รหัสลิงก์: ${g.slug}`),
-      h('div', { class: 'muted' }, `ผู้สร้าง: ${g.owner} · อัปเดตล่าสุด: ${g.updated || '-'}`),
-      h('div', { class: 'muted' }, `จำนวน ${g.files ?? '?'} ไฟล์ · ขนาดรวม ${fmtBytes(g.bytes)}`),
+      'article',
+      { class: 'row-item' },
+      h('div', { class: 'thumb' }, (g.title || '?').trim().charAt(0).toUpperCase()),
       h(
         'div',
-        { class: 'row' },
+        { class: 'info' },
+        h('h3', {}, g.title),
+        h('p', { class: 'muted' }, `${SHARE_BASE}${g.slug}`),
+        h('p', { class: 'muted' }, `ผู้สร้าง ${g.owner} · อัปเดต ${g.updated || '-'} · ${g.files ?? '?'} ไฟล์ · ${fmtBytes(g.bytes)}`)
+      ),
+      h(
+        'div',
+        { class: 'actions' },
         h('button', { class: 'btn primary', onclick: () => copyUrl(g) }, 'คัดลอกลิงก์'),
-        h('button', { class: 'btn', onclick: () => startEdit(g) }, 'แก้ไข / อัปเดต'),
-        h('button', { class: 'btn danger', onclick: () => remove(g) }, 'ลบเกม')
+        h('button', { class: 'btn', onclick: () => startEdit(g) }, 'แก้ไข'),
+        h('button', { class: 'btn danger', onclick: () => remove(g) }, 'ลบ')
       )
     );
   }
@@ -138,6 +148,7 @@
       const { games } = await api('/my/games');
       $('#grid-mine').replaceChildren(...games.map(card));
       $('#empty-mine').hidden = games.length > 0;
+      $('#stat-count').textContent = games.length;
     } catch (e) {
       toast(e.message, true);
     }
