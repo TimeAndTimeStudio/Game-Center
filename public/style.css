@@ -194,3 +194,9 @@ body{background-color:var(--cream);background-image:radial-gradient(circle,var(-
 /* แก้สระ/วรรณยุกต์ภาษาไทยทับกัน: เพิ่มระยะบรรทัดและเลิกใช้ letter-spacing ติดลบ */
 .login-big,.banner h2,.form h2,.empty h3,.confirm-body h3,.row-item h3,.game h3{line-height:1.4;letter-spacing:0;padding-top:.08em}
 .login-big{line-height:1.35}
+
+/* หัวข้อหน้าเข้าสู่ระบบ: 2 บรรทัดสมดุล อ่านง่าย */
+.login-big{font-size:clamp(2rem,3.8vw,3.2rem);font-weight:800;line-height:1.45;letter-spacing:0;margin:4px 0 8px;word-break:keep-all;overflow-wrap:normal}
+.login-big span{white-space:nowrap}
+.login-big em{display:inline-block;margin-top:4px;padding:0 .35em;background:var(--orange);color:var(--ink);font-style:normal;border-radius:var(--r);line-height:1.35}
+@media (max-width:480px){.login-big span{white-space:normal}}
