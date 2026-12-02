@@ -97,6 +97,24 @@
   document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
 
   // ---------- game list ----------
+  const SHARE_BASE = 'https://center.timandtime.online/';
+  async function copyUrl(g) {
+    const url = SHARE_BASE + encodeURIComponent(g.slug);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    toast(`คัดลอกลิงก์แล้ว: ${url}`);
+  }
+
   function card(g) {
     return h(
       'div',
@@ -108,7 +126,7 @@
       h(
         'div',
         { class: 'row' },
-        h('button', { class: 'btn primary', onclick: () => play(g) }, 'เล่นเกม'),
+        h('button', { class: 'btn primary', onclick: () => copyUrl(g) }, 'คัดลอกลิงก์'),
         h('button', { class: 'btn', onclick: () => startEdit(g) }, 'แก้ไข / อัปเดต'),
         h('button', { class: 'btn danger', onclick: () => remove(g) }, 'ลบเกม')
       )
@@ -156,25 +174,6 @@
       toast(e.message, true);
     }
   }
-
-  // ---------- player ----------
-  let current = null;
-  function loadFrame() {
-    const f = $('#p-frame');
-    f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms allow-popups' + ($('#p-compat').checked ? ' allow-same-origin' : ''));
-    f.src = current.url;
-  }
-  function play(g) {
-    current = g;
-    $('#p-title').textContent = g.title;
-    $('#p-open').href = g.url;
-    $('#p-compat').checked = false;
-    loadFrame();
-    $('#player').showModal();
-  }
-  $('#p-compat').onchange = () => current && loadFrame();
-  $('#p-close').onclick = () => $('#player').close();
-  $('#player').addEventListener('close', () => ($('#p-frame').src = 'about:blank'));
 
   // ---------- upload / edit ----------
   function updateZipName() {
