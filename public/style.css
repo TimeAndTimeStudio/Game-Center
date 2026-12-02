@@ -200,3 +200,10 @@ body{background-color:var(--cream);background-image:radial-gradient(circle,var(-
 .login-big span{white-space:nowrap}
 .login-big em{display:inline-block;margin-top:4px;padding:0 .35em;background:var(--orange);color:var(--ink);font-style:normal;border-radius:var(--r);line-height:1.35}
 @media (max-width:480px){.login-big span{white-space:normal}}
+
+/* จอเล็ก: เมนูผู้ใช้ย้ายลงแถวล่าง, เมนูแท็บชิดขวา */
+@media (max-width:768px){
+  .top{gap:8px 16px}
+  #tabs{flex:1;justify-content:flex-end}
+  #userbox{order:3;width:100%;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line)}
+}
