@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Game Center</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="login-view" class="login-wrap" hidden>
+    <form id="login-form" class="card form login-card">
+      <h1>Game Center</h1>
+      <p class="muted">เข้าสู่ระบบเพื่อใช้งาน</p>
+      <label>ชื่อผู้ใช้ <input id="l-user" autocomplete="username" required></label>
+      <label>รหัสผ่าน <input id="l-pass" type="password" autocomplete="current-password" required></label>
+      <p id="login-err" class="error"></p>
+      <button class="btn primary" type="submit">เข้าสู่ระบบ</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header class="top">
+      <h1>Game Center</h1>
+      <nav id="tabs">
+        <button data-tab="mine" id="tab-mine" class="active">เกมของฉัน</button>
+        <button data-tab="upload">อัพโหลดเกม</button>
+      </nav>
+      <div id="userbox"></div>
+    </header>
+
+    <main>
+      <section id="view-mine">
+        <div id="grid-mine" class="grid"></div>
+        <p id="empty-mine" class="muted" hidden>ยังไม่มีเกม</p>
+      </section>
+
+      <section id="view-upload" hidden>
+        <form id="upload-form" class="card form">
+          <h2 id="upload-title">อัพโหลดเกมใหม่</h2>
+          <label>ชื่อเกม
+            <input id="f-title" maxlength="60" required>
+          </label>
+          <label id="slug-row">slug (ไม่บังคับ: a-z, 0-9, -)
+            <input id="f-slug" maxlength="40" pattern="[a-z0-9\-]*" placeholder="เว้นว่าง = สร้างจากชื่อเกม">
+          </label>
+          <label>ไฟล์ zip (ต้องมี index.html ที่ราก)
+            <input id="f-zip" type="file" accept=".zip">
+          </label>
+          <label>หรือเลือกทั้งโฟลเดอร์
+            <input id="f-folder" type="file" webkitdirectory multiple>
+          </label>
+          <p class="muted">ไฟล์ที่อนุญาต: html, js, css, รูป, เสียง, json, wasm ฯลฯ</p>
+          <div class="row">
+            <button class="btn primary" id="f-submit" type="submit">อัพโหลด</button>
+            <button class="btn" id="f-cancel" type="button" hidden>ยกเลิกการแก้ไข</button>
+          </div>
+          <p id="upload-status" class="muted"></p>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="player">
+    <div class="player-bar">
+      <strong id="p-title"></strong>
+      <label class="inline"><input type="checkbox" id="p-compat"> โหมดเข้ากันได้ (เซฟเกมได้)</label>
+      <a id="p-open" target="_blank" rel="noopener">เปิดในแท็บใหม่</a>
+      <button class="btn" id="p-close">ปิด</button>
+    </div>
+    <iframe id="p-frame" title="game" allow="fullscreen; autoplay; gamepad"></iframe>
+  </dialog>
+
+  <div id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
