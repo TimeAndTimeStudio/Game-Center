@@ -190,3 +190,7 @@ body{background-color:var(--cream);background-image:radial-gradient(circle,var(-
 
 /* ปุ่มออกจากระบบ: ไม่มีแอนิเมชันขยับ */
 #userbox .btn:hover{transform:none}
+
+/* แก้สระ/วรรณยุกต์ภาษาไทยทับกัน: เพิ่มระยะบรรทัดและเลิกใช้ letter-spacing ติดลบ */
+.login-big,.banner h2,.form h2,.empty h3,.confirm-body h3,.row-item h3,.game h3{line-height:1.4;letter-spacing:0;padding-top:.08em}
+.login-big{line-height:1.35}
