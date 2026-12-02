@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ศูนย์รวมเกม | Time And Time Studio</title>
+  <title>ศูนย์รวมเกม — Time And Time Studio</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <!-- ===== หน้าเข้าสู่ระบบ: แบ่ง 2 ฝั่ง ===== -->
   <section id="login-view" class="login-split" hidden>
     <div class="login-side">
+      <img src="logo.png" alt="Time And Time Studio" class="login-logo" width="72" height="72">
       <p class="eyebrow">Time <span class="amp">&amp;</span> Time Studio</p>
       <h1 class="login-big">จัดการเกม<br>ของคุณ<br><em>ได้ในที่เดียว</em></h1>
       <p class="login-desc">อัพโหลดเกมเว็บเป็นไฟล์ .zip แล้วรับลิงก์สำหรับแชร์ให้คนอื่นเล่นได้ทันที</p>
@@ -33,7 +36,10 @@
   <!-- ===== แอปหลัก ===== -->
   <div id="app" class="app" hidden>
     <header class="top">
-      <h1>Time <span class="amp">&amp;</span> Time · ศูนย์รวมเกม</h1>
+      <a class="brand" href="/" aria-label="ศูนย์รวมเกม Time And Time Studio">
+        <img src="logo.png" alt="" class="brand-logo" width="36" height="36">
+        <span class="brand-text"><strong>Time <span class="amp">&amp;</span> Time</strong><small>ศูนย์รวมเกม</small></span>
+      </a>
       <nav id="tabs">
         <button data-tab="mine" id="tab-mine" class="active">เกมของฉัน</button>
         <button data-tab="upload">อัพโหลดเกม</button>

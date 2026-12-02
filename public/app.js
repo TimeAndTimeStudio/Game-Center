@@ -80,7 +80,17 @@
 
   function renderUser() {
     $('#userbox').replaceChildren(
-      h('span', { class: 'muted' }, `ผู้ใช้: ${state.user}${state.admin ? ' (ผู้ดูแลระบบ)' : ''}`),
+      h(
+        'div',
+        { class: 'user-chip', title: `ผู้ใช้: ${state.user}` },
+        h('span', { class: 'avatar' }, (state.user || '?').charAt(0).toUpperCase()),
+        h(
+          'span',
+          { class: 'user-meta' },
+          h('strong', {}, state.user),
+          h('small', {}, state.admin ? 'ผู้ดูแลระบบ' : 'ผู้ใช้งาน')
+        )
+      ),
       h('button', { class: 'btn', onclick: logout }, 'ออกจากระบบ')
     );
   }
