@@ -149,3 +149,21 @@ main{padding-top:40px}
   .row-item .actions{width:100%}
   .row-item:hover{transform:none}
 }
+
+/* ===== ตัวอักษรหัวข้อ: ขนาด/น้ำหนัก/ระยะ ตรงกับ game.timeandtime.online ===== */
+html{font-size:16px}
+body{line-height:1.65}
+.top h1{font-size:.78rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;line-height:1.2}
+#tabs button{font-size:.82rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.24em;text-transform:uppercase}
+.login-big{font-size:clamp(2.4rem,5vw,4rem);font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.login-desc{font-size:1.05rem;line-height:1.7}
+.banner h2{font-size:clamp(2rem,4vw,3rem);font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.banner-desc{font-size:1rem;line-height:1.65}
+.form h2,.empty h3,.confirm-body h3{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.empty h3,.confirm-body h3{font-size:1.35rem}
+.row-item h3,.game h3{font-size:1.2rem;font-weight:800;letter-spacing:-.01em}
+.btn{font-size:.82rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.row-item .btn{font-size:.76rem}
+@media (min-width:1280px){.login-big{font-size:4.4rem}}
+@media (max-width:480px){.btn{font-size:.76rem;padding:11px 22px}}
