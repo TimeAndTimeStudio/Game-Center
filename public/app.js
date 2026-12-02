@@ -80,7 +80,7 @@
 
   function renderUser() {
     $('#userbox').replaceChildren(
-      h('span', { class: 'muted' }, `${state.user}${state.admin ? ' (admin)' : ''}`),
+      h('span', { class: 'muted' }, `ผู้ใช้: ${state.user}${state.admin ? ' (ผู้ดูแลระบบ)' : ''}`),
       h('button', { class: 'btn', onclick: logout }, 'ออกจากระบบ')
     );
   }
@@ -102,14 +102,15 @@
       'div',
       { class: 'card game' },
       h('h3', {}, g.title),
-      h('div', { class: 'muted' }, `โดย ${g.owner} · ${g.updated || ''}`),
-      h('div', { class: 'muted' }, `${g.files ?? '?'} ไฟล์ · ${fmtBytes(g.bytes)}`),
+      h('div', { class: 'muted' }, `รหัสลิงก์: ${g.slug}`),
+      h('div', { class: 'muted' }, `ผู้สร้าง: ${g.owner} · อัปเดตล่าสุด: ${g.updated || '-'}`),
+      h('div', { class: 'muted' }, `จำนวน ${g.files ?? '?'} ไฟล์ · ขนาดรวม ${fmtBytes(g.bytes)}`),
       h(
         'div',
         { class: 'row' },
-        h('button', { class: 'btn primary', onclick: () => play(g) }, 'เล่น'),
-        h('button', { class: 'btn', onclick: () => startEdit(g) }, 'อัปเดต'),
-        h('button', { class: 'btn danger', onclick: () => remove(g) }, 'ลบ')
+        h('button', { class: 'btn primary', onclick: () => play(g) }, 'เล่นเกม'),
+        h('button', { class: 'btn', onclick: () => startEdit(g) }, 'แก้ไข / อัปเดต'),
+        h('button', { class: 'btn danger', onclick: () => remove(g) }, 'ลบเกม')
       )
     );
   }
@@ -124,11 +125,32 @@
     }
   }
 
+  function confirmModal(msg) {
+    return new Promise((resolve) => {
+      const dlg = $('#confirm-dialog');
+      $('#confirm-msg').textContent = msg;
+      const done = (ok) => {
+        $('#confirm-ok').onclick = null;
+        $('#confirm-cancel').onclick = null;
+        dlg.oncancel = null;
+        dlg.close();
+        resolve(ok);
+      };
+      $('#confirm-ok').onclick = () => done(true);
+      $('#confirm-cancel').onclick = () => done(false);
+      dlg.oncancel = (e) => {
+        e.preventDefault();
+        done(false);
+      };
+      dlg.showModal();
+    });
+  }
+
   async function remove(g) {
-    if (!confirm(`ลบเกม "${g.title}" ถาวร?`)) return;
+    if (!(await confirmModal(`ต้องการลบเกม "${g.title}" (รหัสลิงก์: ${g.slug}) ออกจากระบบใช่หรือไม่?`))) return;
     try {
       await api('/games/' + g.slug, { method: 'DELETE' });
-      toast('ลบแล้ว');
+      toast('ลบเกมเรียบร้อยแล้ว');
       loadMine();
     } catch (e) {
       toast(e.message, true);
@@ -155,11 +177,20 @@
   $('#player').addEventListener('close', () => ($('#p-frame').src = 'about:blank'));
 
   // ---------- upload / edit ----------
+  function updateZipName() {
+    const f = $('#f-zip').files[0];
+    $('#f-zip-name').textContent = f ? `${f.name} (${fmtBytes(f.size)})` : 'ยังไม่ได้เลือกไฟล์';
+  }
+  $('#f-zip-btn').onclick = () => $('#f-zip').click();
+  $('#f-zip').onchange = updateZipName;
+
   function resetForm() {
     state.edit = null;
     $('#upload-form').reset();
+    updateZipName();
     $('#upload-title').textContent = 'อัพโหลดเกมใหม่';
-    $('#f-submit').textContent = 'อัพโหลด';
+    $('#upload-desc').textContent = 'อัพโหลดเกมเว็บของคุณในรูปแบบไฟล์ .zip ระบบจะนำขึ้นเซิร์ฟเวอร์และสร้างลิงก์สำหรับเปิดเล่นให้อัตโนมัติ';
+    $('#f-submit').textContent = 'อัพโหลดเกม';
     $('#slug-row').hidden = false;
     $('#f-cancel').hidden = true;
     $('#upload-status').textContent = '';
@@ -168,11 +199,12 @@
     setTab('upload');
     state.edit = g.slug;
     $('#f-title').value = g.title;
-    $('#upload-title').textContent = `อัปเดตเกม: ${g.slug}`;
-    $('#f-submit').textContent = 'บันทึก';
+    $('#upload-title').textContent = `แก้ไข / อัปเดตเกม: ${g.title} (${g.slug})`;
+    $('#upload-desc').textContent = 'คุณสามารถเปลี่ยนเฉพาะชื่อเกม หรือเลือกไฟล์ .zip ใหม่เพื่อแทนที่ไฟล์เกมเดิมทั้งหมดได้';
+    $('#f-submit').textContent = 'บันทึกการเปลี่ยนแปลง';
     $('#slug-row').hidden = true;
     $('#f-cancel').hidden = false;
-    $('#upload-status').textContent = 'ไม่เลือกไฟล์ = แก้แค่ชื่อเกม / เลือกไฟล์ใหม่ = แทนที่ไฟล์เกมทั้งหมด';
+    $('#upload-status').textContent = 'คำแนะนำ: หากไม่เลือกไฟล์ .zip ระบบจะแก้เฉพาะชื่อเกม แต่หากเลือกไฟล์ .zip ใหม่ ไฟล์เกมเดิมทั้งหมดจะถูกแทนที่';
   }
   $('#f-cancel').onclick = () => setTab('mine');
 
@@ -184,22 +216,18 @@
     if (slug && !state.edit) fd.append('slug', slug);
 
     const zip = $('#f-zip').files[0];
-    const folder = [...$('#f-folder').files];
     if (zip) {
       fd.append('files', zip);
-    } else if (folder.length) {
-      fd.append('paths', JSON.stringify(folder.map((f) => f.webkitRelativePath || f.name)));
-      folder.forEach((f) => fd.append('files', f, f.name));
     } else if (!state.edit) {
-      return toast('เลือกไฟล์ zip หรือโฟลเดอร์ก่อน', true);
+      return toast('กรุณาเลือกไฟล์ .zip ของเกมก่อนกดอัพโหลด', true);
     }
 
     const btn = $('#f-submit');
     btn.disabled = true;
-    $('#upload-status').textContent = 'กำลังอัพโหลดและ push เข้า GitHub (อาจใช้เวลาสักครู่)';
+    $('#upload-status').textContent = 'กำลังอัพโหลดและบันทึกไฟล์ขึ้นเซิร์ฟเวอร์ กรุณารอสักครู่และอย่าปิดหน้านี้...';
     try {
       await api(state.edit ? '/games/' + state.edit : '/games', { method: state.edit ? 'PUT' : 'POST', body: fd });
-      toast('สำเร็จ GitHub Pages อาจใช้เวลาประมาณ 1 นาทีกว่าเกมจะเล่นได้');
+      toast('บันทึกสำเร็จ! ระบบอาจใช้เวลาประมาณ 1 นาทีในการอัปเดตหน้าเว็บก่อนที่เกมจะเปิดเล่นได้');
       setTab('mine');
     } catch (err) {
       $('#upload-status').textContent = '';

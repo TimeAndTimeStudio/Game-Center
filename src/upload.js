@@ -131,34 +131,15 @@ function finalize(files) {
   return { files, bytes };
 }
 
-// uploaded = req.files จาก multer, pathsField = JSON array ของพาธ (กรณีอัพทั้งโฟลเดอร์)
-async function collect(uploaded, pathsField) {
+// uploaded = req.files จาก multer (รองรับเฉพาะไฟล์ .zip เท่านั้น)
+async function collect(uploaded) {
   if (!uploaded || !uploaded.length) throw new HttpError(400, 'ไม่พบไฟล์ที่อัพโหลด');
-  const acc = makeAcc();
-  let out = [];
-  if (uploaded.length === 1 && /\.zip$/i.test(uploaded[0].originalname)) {
-    if (uploaded[0].size > L.zip) throw new HttpError(413, `ไฟล์ zip ใหญ่เกิน ${L.zip / MB} MB`);
-    out = await readZip(uploaded[0].path, acc);
-  } else {
-    let paths = [];
-    if (pathsField) {
-      try {
-        paths = JSON.parse(pathsField);
-      } catch {
-        throw new HttpError(400, 'paths ไม่ถูกต้อง');
-      }
-      if (!Array.isArray(paths) || paths.length !== uploaded.length) {
-        throw new HttpError(400, 'paths ไม่ตรงกับจำนวนไฟล์');
-      }
-    }
-    for (let i = 0; i < uploaded.length; i++) {
-      const f = uploaded[i];
-      const name = checkName(paths[i] ?? f.originalname);
-      if (!name) continue;
-      acc.add(f.size);
-      out.push({ path: name, buffer: await fs.promises.readFile(f.path) });
-    }
+  if (uploaded.length !== 1 || !/\.zip$/i.test(uploaded[0].originalname)) {
+    throw new HttpError(400, 'รองรับเฉพาะการอัพโหลดไฟล์ .zip เท่านั้น');
   }
+  const acc = makeAcc();
+  if (uploaded[0].size > L.zip) throw new HttpError(413, `ไฟล์ .zip ใหญ่เกิน ${L.zip / MB} MB`);
+  const out = await readZip(uploaded[0].path, acc);
   return finalize(out);
 }
 
