@@ -98,13 +98,22 @@ const listGames = (registry) =>
 
 // ---- middleware ----
 app.use('/api', (req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const user = (req.session && req.session.user) || 'guest';
+    console.log(`[API] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - start}ms) user=${user}`);
+  });
   res.set('Cache-Control', 'no-store');
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
   if (origin) {
     try {
-      if (new URL(origin).host !== req.get('host')) return res.status(403).json({ error: 'origin ไม่ถูกต้อง' });
+      if (new URL(origin).host !== req.get('host')) {
+        console.warn(`[ORIGIN] blocked origin=${origin} host=${req.get('host')}`);
+        return res.status(403).json({ error: 'origin ไม่ถูกต้อง' });
+      }
     } catch {
+      console.warn(`[ORIGIN] invalid origin=${origin}`);
       return res.status(403).json({ error: 'origin ไม่ถูกต้อง' });
     }
   }
@@ -178,6 +187,7 @@ app.post('/api/games', requireAuth, requireGithub, uploadLimiter, upload.array('
     if (!slug) slug = 'game-' + crypto.randomBytes(3).toString('hex');
     if (!SLUG_RE.test(slug)) throw err(400, 'slug ไม่ถูกต้อง');
     const { files, bytes } = await collect(req.files, req.body.paths);
+    console.log(`[UPLOAD] user=${user} slug=${slug} title="${title}" files=${files.length} bytes=${bytes}`);
 
     await github.transact(({ registry }) => {
       if (registry[slug]) {
@@ -255,13 +265,22 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // ---- errors ----
 app.use((e, req, res, next) => {
-  if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });
+  const user = (req.session && req.session.user) || 'guest';
+  if (e instanceof HttpError) {
+    console.warn(`[ERR ${e.status}] ${req.method} ${req.originalUrl} user=${user}: ${e.message}`);
+    return res.status(e.status).json({ error: e.message });
+  }
   if (e instanceof multer.MulterError) {
     const big = e.code === 'LIMIT_FILE_SIZE';
-    return res.status(big ? 413 : 400).json({ error: big ? 'ไฟล์ใหญ่เกินกำหนด' : `อัพโหลดไม่ถูกต้อง (${e.code})` });
+    const msg = big ? 'ไฟล์ใหญ่เกินกำหนด' : `อัพโหลดไม่ถูกต้อง (${e.code})`;
+    console.warn(`[MULTER ${big ? 413 : 400}] ${req.method} ${req.originalUrl} user=${user}: ${msg}`);
+    return res.status(big ? 413 : 400).json({ error: msg });
   }
-  if (e.status && e.status < 500) return res.status(e.status).json({ error: 'คำขอไม่ถูกต้อง' });
-  console.error(e.message);
+  if (e.status && e.status < 500) {
+    console.warn(`[ERR ${e.status}] ${req.method} ${req.originalUrl} user=${user}: ${e.message}`);
+    return res.status(e.status).json({ error: 'คำขอไม่ถูกต้อง' });
+  }
+  console.error(`[ERR 500] ${req.method} ${req.originalUrl} user=${user}:`, e.message);
   res.status(e.gh ? 502 : 500).json({ error: e.gh ? 'ติดต่อ GitHub ไม่สำเร็จ ลองใหม่อีกครั้ง' : 'เซิร์ฟเวอร์ผิดพลาด' });
 });
 
