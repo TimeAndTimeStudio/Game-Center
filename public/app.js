@@ -115,7 +115,7 @@
   document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
 
   // ---------- game list ----------
-  const SHARE_BASE = 'https://center.timandtime.online/';
+  const SHARE_BASE = 'https://center.timeandtime.online/';
   async function copyUrl(g) {
     const url = SHARE_BASE + encodeURIComponent(g.slug);
     try {
