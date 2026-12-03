@@ -1,6 +1,6 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const state = { user: null, admin: false, tab: 'mine', edit: null, limits: { maxShots: 6, maxShotMb: 5 }, newShots: [], oldShots: [], dropShots: new Set(), newLogo: null, oldLogo: null, dropLogo: false };
+  const state = { user: null, admin: false, tab: 'mine', edit: null, limits: { maxShots: 6, maxShotMb: 5 }, newShots: [], oldShots: [], dropShots: new Set(), newLogo: null, oldLogo: null, dropLogo: false, newBanner: null, oldBanner: null, dropBanner: false };
 
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag);
@@ -154,7 +154,7 @@
         h('h3', {}, g.title),
         g.description ? h('p', { class: 'desc' }, g.description) : null,
         h('p', { class: 'muted' }, `${SHARE_BASE}${g.slug}`),
-        h('p', { class: 'muted' }, `ผู้สร้าง ${g.owner} · อัปเดต ${g.updated || '-'} · ${g.files ?? '?'} ไฟล์ · ${fmtBytes(g.bytes)}`)
+        h('p', { class: 'muted' }, `ผู้สร้าง ${g.owner} · อัปเดต ${g.updated || '-'}`)
       ),
       h(
         'div',
@@ -323,6 +323,44 @@
     renderLogo();
   }
 
+  // ----- พื้นหลัง (banner) -----
+  function renderBanner() {
+    const box = $('#banner-preview');
+    const items = [];
+    if (state.newBanner) {
+      items.push(h('div', { class: 'shot' }, h('img', { src: state.newBanner.preview, alt: 'พื้นหลังใหม่' }),
+        h('button', { type: 'button', title: 'เอาออก', onclick: () => { URL.revokeObjectURL(state.newBanner.preview); state.newBanner = null; renderBanner(); } }, '×'),
+        h('span', { class: 'tag' }, 'ใหม่')));
+    } else if (state.oldBanner) {
+      const d = state.dropBanner;
+      items.push(h('div', { class: 'shot' + (d ? ' marked' : '') }, h('img', { src: state.oldBanner, alt: 'พื้นหลัง' }),
+        h('button', { type: 'button', title: d ? 'ยกเลิกการลบ' : 'ลบพื้นหลัง', onclick: () => { state.dropBanner = !d; renderBanner(); } }, d ? '↺' : '×'),
+        d ? h('span', { class: 'tag' }, 'จะถูกลบ') : null));
+    }
+    box.replaceChildren(...items);
+    box.hidden = items.length === 0;
+    $('#f-banner-name').textContent = state.newBanner ? state.newBanner.file.name : state.oldBanner && !state.dropBanner ? 'ใช้พื้นหลังเดิม' : 'ยังไม่ได้เลือกพื้นหลัง';
+  }
+  $('#f-banner-btn').onclick = () => $('#f-banner').click();
+  $('#f-banner').onchange = () => {
+    const file = $('#f-banner').files[0];
+    $('#f-banner').value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return toast('พื้นหลังต้องเป็นรูป PNG, JPG หรือ WEBP', true);
+    if (file.size > state.limits.maxShotMb * 1048576) return toast(`พื้นหลังใหญ่เกิน ${state.limits.maxShotMb} MB`, true);
+    if (state.newBanner) URL.revokeObjectURL(state.newBanner.preview);
+    state.newBanner = { file, preview: URL.createObjectURL(file) };
+    state.dropBanner = false;
+    renderBanner();
+  };
+  function resetBanner(old = null) {
+    if (state.newBanner) URL.revokeObjectURL(state.newBanner.preview);
+    state.newBanner = null;
+    state.oldBanner = old;
+    state.dropBanner = false;
+    renderBanner();
+  }
+
   function resetShots(old = []) {
     state.newShots.forEach((f) => URL.revokeObjectURL(f.preview));
     state.newShots = [];
@@ -337,6 +375,7 @@
     $('#f-desc-count').textContent = '0';
     resetShots();
     resetLogo();
+    resetBanner();
     updateZipName();
     $('#upload-title').textContent = 'อัพโหลดเกมใหม่';
     $('#upload-desc').textContent = 'อัพโหลดเกมเว็บของคุณในรูปแบบไฟล์ .zip ระบบจะนำขึ้นเซิร์ฟเวอร์และสร้างลิงก์สำหรับเปิดเล่นให้อัตโนมัติ';
@@ -353,6 +392,7 @@
     $('#f-desc-count').textContent = $('#f-desc').value.length;
     resetShots(g.shots || []);
     resetLogo(g.logo || null);
+    resetBanner(g.banner || null);
     $('#upload-title').textContent = `แก้ไข / อัปเดตเกม: ${g.title} (${g.slug})`;
     $('#upload-desc').textContent = 'คุณแก้ไขชื่อ รายละเอียด สกรีนช็อต หรือเลือกไฟล์ .zip ใหม่เพื่อแทนที่ไฟล์เกมเดิมทั้งหมดได้';
     $('#f-submit').textContent = 'บันทึกการเปลี่ยนแปลง';
@@ -369,6 +409,8 @@
     fd.append('description', $('#f-desc').value);
     state.newShots.forEach((s) => fd.append('shots', s.file));
     if (state.newLogo) fd.append('logo', state.newLogo.file);
+    if (state.newBanner) fd.append('banner', state.newBanner.file);
+    if (state.edit && state.dropBanner && !state.newBanner) fd.append('removeBanner', '1');
     if (state.edit && state.dropLogo && !state.newLogo) fd.append('removeLogo', '1');
     if (state.edit && state.dropShots.size) fd.append('removeShots', JSON.stringify([...state.dropShots]));
     const slug = $('#f-slug').value.trim();

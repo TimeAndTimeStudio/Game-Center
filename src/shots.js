@@ -47,4 +47,13 @@ const logoPath = (slug, s) =>
   `logos/${slug}/${crypto.createHash('sha1').update(s.buffer).digest('hex').slice(0, 10)}.${s.ext}`;
 const LOGO_RE = /^logos\/[a-z0-9-]+\/[0-9a-f]{10}\.(png|jpg|webp)$/;
 
-module.exports = { readShots, shotPath, SHOT_RE, readLogo, logoPath, LOGO_RE, limits };
+// พื้นหลัง (banner) หน้ารายละเอียดเกม: 1 รูป กติกาเดียวกับโลโก้
+function readBanner(uploaded) {
+  const out = readShots((uploaded || []).slice(0, 1));
+  return out[0] || null;
+}
+const bannerPath = (slug, s) =>
+  `banners/${slug}/${crypto.createHash('sha1').update(s.buffer).digest('hex').slice(0, 10)}.${s.ext}`;
+const BANNER_RE = /^banners\/[a-z0-9-]+\/[0-9a-f]{10}\.(png|jpg|webp)$/;
+
+module.exports = { readShots, shotPath, SHOT_RE, readLogo, logoPath, LOGO_RE, readBanner, bannerPath, BANNER_RE, limits };
