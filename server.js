@@ -39,6 +39,13 @@ const pagesOrigin = (() => {
     return 'https://*.github.io';
   }
 })();
+const rawOrigin = (() => {
+  try {
+    return new URL(github.rawBase()).origin;
+  } catch {
+    return 'https://raw.githubusercontent.com';
+  }
+})();
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -47,7 +54,7 @@ app.use(
         'default-src': ["'self'"],
         'script-src': ["'self'"],
         'style-src': ["'self'"],
-        'img-src': ["'self'", 'data:', 'blob:', pagesOrigin],
+        'img-src': ["'self'", 'data:', 'blob:', pagesOrigin, rawOrigin],
         'connect-src': ["'self'"],
         'frame-src': [pagesOrigin],
         'object-src': ["'none'"],
@@ -97,9 +104,9 @@ const publicGame = (slug, g) => ({
   slug,
   title: g.title,
   description: g.description || '',
-  logo: g.logo ? `${github.pagesBase()}/${g.logo}` : null,
-  banner: g.banner ? `${github.pagesBase()}/${g.banner}` : null,
-  shots: (g.shots || []).map((p) => ({ path: p, url: `${github.pagesBase()}/${p}` })),
+  logo: g.logo ? `${github.rawBase()}/${g.logo}` : null,
+  banner: g.banner ? `${github.rawBase()}/${g.banner}` : null,
+  shots: (g.shots || []).map((p) => ({ path: p, url: `${github.rawBase()}/${p}` })),
   owner: g.owner,
   updated: g.updated,
   files: g.files,

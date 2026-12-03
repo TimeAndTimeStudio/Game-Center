@@ -22,6 +22,13 @@ function pagesBase() {
     ? `https://${owner}.github.io`
     : `https://${owner}.github.io/${repo}`;
 }
+// รูป (โลโก้/พื้นหลัง/สกรีนช็อต) ดึงจาก raw.githubusercontent.com เพราะไม่ต้องเปิด GitHub Pages
+function rawBase() {
+  if (process.env.RAW_BASE) return process.env.RAW_BASE.replace(/\/$/, '');
+  const { owner, repo, branch } = cfg();
+  if (!owner || !repo) return '';
+  return `https://raw.githubusercontent.com/${owner}/${repo}/refs/heads/${branch}`;
+}
 const gameUrl = (slug) => `${pagesBase()}/games/${slug}/`;
 
 async function gh(method, path, body, accept) {
@@ -179,4 +186,4 @@ async function once(fn) {
   return plan.result;
 }
 
-module.exports = { configured, readRegistry, transact, gameUrl, pagesBase, HttpError };
+module.exports = { configured, readRegistry, transact, gameUrl, pagesBase, rawBase, HttpError };
