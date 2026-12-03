@@ -228,3 +228,4 @@ textarea:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px rgba
 .thumb.has-img{padding:0;overflow:hidden;background:var(--cream-dark)}
 .thumb.has-img img{width:100%;height:100%;object-fit:cover;display:block}
 .row-item .desc{margin:4px 0 0;font-size:.88rem;color:var(--ink-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.logo-grid{grid-template-columns:repeat(auto-fill,minmax(96px,120px))}.logo-grid .shot{aspect-ratio:1/1}

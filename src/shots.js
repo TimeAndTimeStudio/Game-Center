@@ -38,4 +38,13 @@ const shotPath = (slug, s) =>
 
 const SHOT_RE = /^shots\/[a-z0-9-]+\/[0-9a-f]{10}\.(png|jpg|webp)$/;
 
-module.exports = { readShots, shotPath, SHOT_RE, limits };
+// โลโก้: 1 รูป ใช้กติกาเดียวกับสกรีนช็อต (PNG/JPG/WEBP ตรวจจากเนื้อไฟล์)
+function readLogo(uploaded) {
+  const out = readShots((uploaded || []).slice(0, 1));
+  return out[0] || null;
+}
+const logoPath = (slug, s) =>
+  `logos/${slug}/${crypto.createHash('sha1').update(s.buffer).digest('hex').slice(0, 10)}.${s.ext}`;
+const LOGO_RE = /^logos\/[a-z0-9-]+\/[0-9a-f]{10}\.(png|jpg|webp)$/;
+
+module.exports = { readShots, shotPath, SHOT_RE, readLogo, logoPath, LOGO_RE, limits };

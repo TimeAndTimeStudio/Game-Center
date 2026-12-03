@@ -97,6 +97,7 @@ const publicGame = (slug, g) => ({
   slug,
   title: g.title,
   description: g.description || '',
+  logo: g.logo ? `${github.pagesBase()}/${g.logo}` : null,
   shots: (g.shots || []).map((p) => ({ path: p, url: `${github.pagesBase()}/${p}` })),
   owner: g.owner,
   updated: g.updated,
@@ -160,16 +161,18 @@ const requireGithub = (req, res, next) =>
 
 const upload = multer({
   dest: os.tmpdir(),
-  limits: { fileSize: Math.max(limits.zip, limits.file), files: shots.limits.count + 1 },
+  limits: { fileSize: Math.max(limits.zip, limits.file), files: shots.limits.count + 2 },
 });
 // 'files' = ไฟล์ .zip ของเกม, 'shots' = รูปสกรีนช็อต
 const uploadFields = upload.fields([
   { name: 'files', maxCount: 1 },
   { name: 'shots', maxCount: shots.limits.count },
+  { name: 'logo', maxCount: 1 },
 ]);
 const flat = (req) => Object.values(req.files || {}).flat();
 const gameFiles = (req) => (req.files && req.files.files) || [];
 const shotFiles = (req) => (req.files && req.files.shots) || [];
+const logoFiles = (req) => (req.files && req.files.logo) || [];
 
 // ---- auth routes ----
 app.post('/api/login', loginLimiter, (req, res) => {
@@ -213,6 +216,8 @@ app.post('/api/games', requireAuth, requireGithub, uploadLimiter, uploadFields, 
     if (!SLUG_RE.test(slug)) throw err(400, 'slug ไม่ถูกต้อง');
     const description = cleanDesc(req.body.description);
     const newShots = shots.readShots(shotFiles(req)).map((s) => ({ ...s, path: shots.shotPath(slug, s) }));
+    const logoUp = shots.readLogo(logoFiles(req));
+    const logo = logoUp ? { ...logoUp, path: shots.logoPath(slug, logoUp) } : null;
     const { files, bytes } = await collect(gameFiles(req), req.body.paths);
     console.log(`[UPLOAD] user=${user} slug=${slug} title="${title}" files=${files.length} bytes=${bytes} shots=${newShots.length}`);
 
@@ -220,13 +225,14 @@ app.post('/api/games', requireAuth, requireGithub, uploadLimiter, uploadFields, 
       if (registry[slug]) {
         throw err(409, registry[slug].owner === user ? 'คุณมีเกมชื่อนี้อยู่แล้ว ใช้ปุ่ม "อัปเดต" แทน' : 'ชื่อนี้ถูกใช้แล้ว ลองชื่ออื่น');
       }
-      registry[slug] = { owner: user, title, description, shots: [...new Set(newShots.map((s) => s.path))], updated: today(), files: files.length, bytes };
+      registry[slug] = { owner: user, title, description, logo: logo ? logo.path : undefined, shots: [...new Set(newShots.map((s) => s.path))], updated: today(), files: files.length, bytes };
       return {
         files: [
           ...files.map((f) => ({ path: `games/${slug}/${f.path}`, buffer: f.buffer })),
           ...newShots.map((s) => ({ path: s.path, buffer: s.buffer })),
+          ...(logo ? [{ path: logo.path, buffer: logo.buffer }] : []),
         ],
-        removePrefix: [`games/${slug}/`, `shots/${slug}/`],
+        removePrefix: [`games/${slug}/`, `shots/${slug}/`, `logos/${slug}/`],
         registry,
         message: `upload: ${slug} by ${user}`,
       };
@@ -266,9 +272,12 @@ app.put('/api/games/:slug', requireAuth, requireGithub, uploadLimiter, uploadFie
         throw err(400, 'removeShots ไม่ถูกต้อง');
       }
     }
+    const logoUp = shots.readLogo(logoFiles(req));
+    const newLogo = logoUp ? { ...logoUp, path: shots.logoPath(slug, logoUp) } : null;
+    const dropLogo = req.body.removeLogo === '1';
     const gf = gameFiles(req);
     const pack = gf.length ? await collect(gf, req.body.paths) : null;
-    if (!pack && !newTitle && newDesc === null && !addShots.length && !dropShots.length) throw err(400, 'ไม่มีอะไรให้อัปเดต');
+    if (!pack && !newTitle && newDesc === null && !addShots.length && !dropShots.length && !newLogo && !dropLogo) throw err(400, 'ไม่มีอะไรให้อัปเดต');
 
     await github.transact(({ registry }) => {
       const g = ownedOrThrow(registry, slug, user);
@@ -280,6 +289,10 @@ app.put('/api/games/:slug', requireAuth, requireGithub, uploadLimiter, uploadFie
       const merged = [...new Set([...kept, ...addShots.map((s) => s.path)])];
       if (merged.length > shots.limits.count) throw err(400, `มีสกรีนช็อตได้ไม่เกิน ${shots.limits.count} รูป`);
       g.shots = merged;
+      const oldLogo = g.logo;
+      if (newLogo) g.logo = newLogo.path;
+      else if (dropLogo) delete g.logo;
+      const logoGone = oldLogo && oldLogo !== g.logo ? [oldLogo] : [];
       g.updated = today();
       if (pack) {
         g.files = pack.files.length;
@@ -289,9 +302,10 @@ app.put('/api/games/:slug', requireAuth, requireGithub, uploadLimiter, uploadFie
         files: [
           ...(pack ? pack.files.map((f) => ({ path: `games/${slug}/${f.path}`, buffer: f.buffer })) : []),
           ...addShots.map((s) => ({ path: s.path, buffer: s.buffer })),
+          ...(newLogo ? [{ path: newLogo.path, buffer: newLogo.buffer }] : []),
         ],
         removePrefix: pack ? `games/${slug}/` : null,
-        removePaths: [...drop],
+        removePaths: [...drop, ...logoGone],
         registry,
         message: `update: ${slug} by ${user}`,
       };
@@ -309,7 +323,7 @@ app.delete('/api/games/:slug', requireAuth, requireGithub, wrap(async (req, res)
   await github.transact(({ registry }) => {
     ownedOrThrow(registry, slug, user);
     delete registry[slug];
-    return { files: [], removePrefix: [`games/${slug}/`, `shots/${slug}/`], registry, message: `delete: ${slug} by ${user}` };
+    return { files: [], removePrefix: [`games/${slug}/`, `shots/${slug}/`, `logos/${slug}/`], registry, message: `delete: ${slug} by ${user}` };
   });
   res.json({ ok: true });
 }));

@@ -1,6 +1,6 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const state = { user: null, admin: false, tab: 'mine', edit: null, limits: { maxShots: 6, maxShotMb: 5 }, newShots: [], oldShots: [], dropShots: new Set() };
+  const state = { user: null, admin: false, tab: 'mine', edit: null, limits: { maxShots: 6, maxShotMb: 5 }, newShots: [], oldShots: [], dropShots: new Set(), newLogo: null, oldLogo: null, dropLogo: false };
 
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag);
@@ -145,8 +145,8 @@
     return h(
       'article',
       { class: 'row-item' },
-      g.shots && g.shots.length
-        ? h('div', { class: 'thumb has-img' }, h('img', { src: g.shots[0].url, alt: g.title, loading: 'lazy' }))
+      g.logo || (g.shots && g.shots.length)
+        ? h('div', { class: 'thumb has-img' }, h('img', { src: g.logo || g.shots[0].url, alt: g.title, loading: 'lazy' }))
         : h('div', { class: 'thumb' }, (g.title || '?').trim().charAt(0).toUpperCase()),
       h(
         'div',
@@ -285,6 +285,44 @@
     renderShots();
   };
 
+  // ----- โลโก้ -----
+  function renderLogo() {
+    const box = $('#logo-preview');
+    const items = [];
+    if (state.newLogo) {
+      items.push(h('div', { class: 'shot' }, h('img', { src: state.newLogo.preview, alt: 'โลโก้ใหม่' }),
+        h('button', { type: 'button', title: 'เอาออก', onclick: () => { URL.revokeObjectURL(state.newLogo.preview); state.newLogo = null; renderLogo(); } }, '×'),
+        h('span', { class: 'tag' }, 'ใหม่')));
+    } else if (state.oldLogo) {
+      const d = state.dropLogo;
+      items.push(h('div', { class: 'shot' + (d ? ' marked' : '') }, h('img', { src: state.oldLogo, alt: 'โลโก้' }),
+        h('button', { type: 'button', title: d ? 'ยกเลิกการลบ' : 'ลบโลโก้', onclick: () => { state.dropLogo = !d; renderLogo(); } }, d ? '↺' : '×'),
+        d ? h('span', { class: 'tag' }, 'จะถูกลบ') : null));
+    }
+    box.replaceChildren(...items);
+    box.hidden = items.length === 0;
+    $('#f-logo-name').textContent = state.newLogo ? state.newLogo.file.name : state.oldLogo && !state.dropLogo ? 'ใช้โลโก้เดิม' : 'ยังไม่ได้เลือกโลโก้';
+  }
+  $('#f-logo-btn').onclick = () => $('#f-logo').click();
+  $('#f-logo').onchange = () => {
+    const file = $('#f-logo').files[0];
+    $('#f-logo').value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return toast('โลโก้ต้องเป็นรูป PNG, JPG หรือ WEBP', true);
+    if (file.size > state.limits.maxShotMb * 1048576) return toast(`โลโก้ใหญ่เกิน ${state.limits.maxShotMb} MB`, true);
+    if (state.newLogo) URL.revokeObjectURL(state.newLogo.preview);
+    state.newLogo = { file, preview: URL.createObjectURL(file) };
+    state.dropLogo = false;
+    renderLogo();
+  };
+  function resetLogo(old = null) {
+    if (state.newLogo) URL.revokeObjectURL(state.newLogo.preview);
+    state.newLogo = null;
+    state.oldLogo = old;
+    state.dropLogo = false;
+    renderLogo();
+  }
+
   function resetShots(old = []) {
     state.newShots.forEach((f) => URL.revokeObjectURL(f.preview));
     state.newShots = [];
@@ -298,6 +336,7 @@
     $('#upload-form').reset();
     $('#f-desc-count').textContent = '0';
     resetShots();
+    resetLogo();
     updateZipName();
     $('#upload-title').textContent = 'อัพโหลดเกมใหม่';
     $('#upload-desc').textContent = 'อัพโหลดเกมเว็บของคุณในรูปแบบไฟล์ .zip ระบบจะนำขึ้นเซิร์ฟเวอร์และสร้างลิงก์สำหรับเปิดเล่นให้อัตโนมัติ';
@@ -313,6 +352,7 @@
     $('#f-desc').value = g.description || '';
     $('#f-desc-count').textContent = $('#f-desc').value.length;
     resetShots(g.shots || []);
+    resetLogo(g.logo || null);
     $('#upload-title').textContent = `แก้ไข / อัปเดตเกม: ${g.title} (${g.slug})`;
     $('#upload-desc').textContent = 'คุณแก้ไขชื่อ รายละเอียด สกรีนช็อต หรือเลือกไฟล์ .zip ใหม่เพื่อแทนที่ไฟล์เกมเดิมทั้งหมดได้';
     $('#f-submit').textContent = 'บันทึกการเปลี่ยนแปลง';
@@ -328,6 +368,8 @@
     fd.append('title', $('#f-title').value);
     fd.append('description', $('#f-desc').value);
     state.newShots.forEach((s) => fd.append('shots', s.file));
+    if (state.newLogo) fd.append('logo', state.newLogo.file);
+    if (state.edit && state.dropLogo && !state.newLogo) fd.append('removeLogo', '1');
     if (state.edit && state.dropShots.size) fd.append('removeShots', JSON.stringify([...state.dropShots]));
     const slug = $('#f-slug').value.trim();
     if (slug && !state.edit) fd.append('slug', slug);
