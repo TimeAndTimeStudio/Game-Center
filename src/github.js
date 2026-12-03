@@ -146,11 +146,14 @@ async function once(fn) {
     entries.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha });
   });
 
-  if (plan.removePrefix) {
-    for (const p of blobs.keys()) {
-      if (p.startsWith(plan.removePrefix) && !newPaths.has(p)) {
-        entries.push({ path: p, mode: '100644', type: 'blob', sha: null });
-      }
+  const prefixes = [].concat(plan.removePrefix || []);
+  const removePaths = new Set(plan.removePaths || []);
+  const removed = new Set();
+  for (const p of blobs.keys()) {
+    if (newPaths.has(p) || removed.has(p)) continue;
+    if (removePaths.has(p) || prefixes.some((x) => p.startsWith(x))) {
+      removed.add(p);
+      entries.push({ path: p, mode: '100644', type: 'blob', sha: null });
     }
   }
   entries.push({

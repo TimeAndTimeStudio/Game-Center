@@ -36,6 +36,7 @@ npm run dev               # http://localhost:3000
 | `SESSION_SECRET` | ความลับสำหรับเซ็น cookie (เปลี่ยน = ทุกคน logout) |
 | `GITHUB_TOKEN` / `OWNER` / `REPO` / `BRANCH` | ปลายทาง push |
 | `MAX_ZIP_MB` `MAX_FILE_MB` `MAX_TOTAL_MB` `MAX_FILES` | ลิมิตอัพโหลด (50 / 25 / 80 / 500) |
+| `MAX_SHOTS` `MAX_SHOT_MB` | จำนวนสกรีนช็อตต่อเกม / ขนาดต่อรูป (6 / 5) |
 | `PAGES_BASE` | ระบุ base URL ของ Pages เอง (ไม่บังคับ) |
 
 ## สิ่งที่ทำไว้แล้ว
@@ -45,6 +46,14 @@ npm run dev               # http://localhost:3000
 - push เป็น **commit เดียว** (blob -> tree -> commit -> ref) พร้อมแก้ `registry.json`; มีคิวทีละงานและ retry เมื่อ ref ชน; ไฟล์ที่ไม่เปลี่ยนจะไม่อัพซ้ำ
 - API ครบตามแผน: login/logout/me, games, my/games, POST/PUT/DELETE (เจ้าของหรือ admin)
 - หน้าเว็บ: ต้อง login ก่อนเห็นหน้าใดๆ (ไม่มีหน้ารวมเกมสาธารณะ), หน้า "เกมของฉัน" (เล่นใน `<iframe sandbox>`, อัปเดตไฟล์/เปลี่ยนชื่อ/ลบ), ฟอร์มอัพโหลด, ธีมส้ม-ดำ
+
+## รายละเอียดเกม + สกรีนช็อต
+
+- ฟอร์มอัพโหลด/แก้ไขมีช่อง **รายละเอียดเกม** (≤1,000 ตัวอักษร) และ **สกรีนช็อต** (PNG/JPG/WEBP, ≤6 รูป, รูปละ ≤5 MB) ทั้งสองอย่างไม่บังคับ
+- ตรวจชนิดรูปจากเนื้อไฟล์จริง (magic bytes) ไม่รับ SVG; ชื่อไฟล์ตั้งจาก hash ของเนื้อหา
+- รูปเก็บที่ `shots/<slug>/` ใน repo กลาง (แยกจาก `games/<slug>/` เพื่อไม่ถูกลบเมื่ออัปเดตไฟล์เกม) และบันทึก `description`, `shots` ไว้ใน `registry.json`
+- แก้ไขเกม: เพิ่ม/ลบรูปได้ (`removeShots` = JSON array ของ path) ลบเกมแล้วรูปถูกลบด้วย
+- repo กลางมี `index.html` หน้ารวมเกม (อ่านจาก `registry.json`) เปิดผ่าน GitHub Pages ได้เลย
 
 ## ADMINS
 

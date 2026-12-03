@@ -212,3 +212,19 @@ body{background-color:var(--cream);background-image:radial-gradient(circle,var(-
 .stat{display:inline-flex;flex-direction:row;align-items:baseline;gap:10px;padding:10px 20px;text-align:left;white-space:nowrap}
 .stat strong{display:inline;font-size:1.8rem;line-height:1.2}
 .stat span{display:inline}
+
+/* ===== รายละเอียดเกม + สกรีนช็อต ===== */
+textarea{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink);font-family:inherit;font-size:inherit;line-height:1.6;resize:vertical;min-height:110px;text-transform:none;letter-spacing:0;font-weight:400;transition:border-color var(--t)}
+textarea:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px rgba(244,162,97,.25)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field-label{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.shots-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:4px}
+.shot{position:relative;border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--cream-dark);aspect-ratio:16/10}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot.marked img{opacity:.25;filter:grayscale(1)}
+.shot button{position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--ink);color:#fff;font-size:1rem;line-height:1;cursor:pointer}
+.shot button:hover{background:var(--err)}
+.shot .tag{position:absolute;left:6px;bottom:6px;padding:1px 8px;border-radius:999px;background:var(--orange);color:#fff;font-size:.68rem;font-weight:700}
+.thumb.has-img{padding:0;overflow:hidden;background:var(--cream-dark)}
+.thumb.has-img img{width:100%;height:100%;object-fit:cover;display:block}
+.row-item .desc{margin:4px 0 0;font-size:.88rem;color:var(--ink-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}

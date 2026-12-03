@@ -1,6 +1,6 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const state = { user: null, admin: false, tab: 'mine', edit: null };
+  const state = { user: null, admin: false, tab: 'mine', edit: null, limits: { maxShots: 6, maxShotMb: 5 }, newShots: [], oldShots: [], dropShots: new Set() };
 
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag);
@@ -38,6 +38,13 @@
 
   const fmtBytes = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB');
 
+  async function loadLimits() {
+    try {
+      const me = await api('/me');
+      if (me.limits) state.limits = me.limits;
+    } catch {}
+  }
+
   // ---------- login gate ----------
   function showLogin() {
     $('#app').hidden = true;
@@ -64,6 +71,7 @@
       });
       state.user = me.user;
       state.admin = me.admin;
+      await loadLimits();
       $('#l-pass').value = '';
       showApp();
     } catch (err) {
@@ -137,11 +145,14 @@
     return h(
       'article',
       { class: 'row-item' },
-      h('div', { class: 'thumb' }, (g.title || '?').trim().charAt(0).toUpperCase()),
+      g.shots && g.shots.length
+        ? h('div', { class: 'thumb has-img' }, h('img', { src: g.shots[0].url, alt: g.title, loading: 'lazy' }))
+        : h('div', { class: 'thumb' }, (g.title || '?').trim().charAt(0).toUpperCase()),
       h(
         'div',
         { class: 'info' },
         h('h3', {}, g.title),
+        g.description ? h('p', { class: 'desc' }, g.description) : null,
         h('p', { class: 'muted' }, `${SHARE_BASE}${g.slug}`),
         h('p', { class: 'muted' }, `ผู้สร้าง ${g.owner} · อัปเดต ${g.updated || '-'} · ${g.files ?? '?'} ไฟล์ · ${fmtBytes(g.bytes)}`)
       ),
@@ -205,9 +216,88 @@
   $('#f-zip-btn').onclick = () => $('#f-zip').click();
   $('#f-zip').onchange = updateZipName;
 
+  // ----- รายละเอียด + สกรีนช็อต -----
+  $('#f-desc').oninput = () => ($('#f-desc-count').textContent = $('#f-desc').value.length);
+
+  function renderShots() {
+    const grid = $('#shots-grid');
+    const items = [];
+    state.oldShots.forEach((s) => {
+      const dropped = state.dropShots.has(s.path);
+      items.push(
+        h(
+          'div',
+          { class: 'shot' + (dropped ? ' marked' : '') },
+          h('img', { src: s.url, alt: 'สกรีนช็อต' }),
+          h('button', {
+            type: 'button',
+            title: dropped ? 'ยกเลิกการลบ' : 'ลบรูปนี้',
+            onclick: () => {
+              dropped ? state.dropShots.delete(s.path) : state.dropShots.add(s.path);
+              renderShots();
+            },
+          }, dropped ? '↺' : '×'),
+          dropped ? h('span', { class: 'tag' }, 'จะถูกลบ') : null
+        )
+      );
+    });
+    state.newShots.forEach((f, i) => {
+      items.push(
+        h(
+          'div',
+          { class: 'shot' },
+          h('img', { src: f.preview, alt: f.file.name }),
+          h('button', { type: 'button', title: 'เอารูปนี้ออก', onclick: () => {
+            URL.revokeObjectURL(f.preview);
+            state.newShots.splice(i, 1);
+            renderShots();
+          } }, '×'),
+          h('span', { class: 'tag' }, 'ใหม่')
+        )
+      );
+    });
+    grid.replaceChildren(...items);
+    grid.hidden = items.length === 0;
+    const total = state.oldShots.length - state.dropShots.size + state.newShots.length;
+    $('#f-shots-name').textContent = total ? `เลือกไว้ ${total}/${state.limits.maxShots} รูป` : 'ยังไม่ได้เลือกรูป';
+    $('#shots-hint').textContent = `รองรับ PNG, JPG, WEBP · ไม่เกิน ${state.limits.maxShots} รูป · รูปละไม่เกิน ${state.limits.maxShotMb} MB`;
+  }
+
+  $('#f-shots-btn').onclick = () => $('#f-shots').click();
+  $('#f-shots').onchange = () => {
+    const room = () => state.limits.maxShots - (state.oldShots.length - state.dropShots.size) - state.newShots.length;
+    for (const file of $('#f-shots').files) {
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+        toast(`"${file.name}" ไม่ใช่รูป PNG, JPG หรือ WEBP`, true);
+        continue;
+      }
+      if (file.size > state.limits.maxShotMb * 1048576) {
+        toast(`"${file.name}" ใหญ่เกิน ${state.limits.maxShotMb} MB`, true);
+        continue;
+      }
+      if (room() <= 0) {
+        toast(`เพิ่มสกรีนช็อตได้ไม่เกิน ${state.limits.maxShots} รูป`, true);
+        break;
+      }
+      state.newShots.push({ file, preview: URL.createObjectURL(file) });
+    }
+    $('#f-shots').value = '';
+    renderShots();
+  };
+
+  function resetShots(old = []) {
+    state.newShots.forEach((f) => URL.revokeObjectURL(f.preview));
+    state.newShots = [];
+    state.oldShots = old;
+    state.dropShots = new Set();
+    renderShots();
+  }
+
   function resetForm() {
     state.edit = null;
     $('#upload-form').reset();
+    $('#f-desc-count').textContent = '0';
+    resetShots();
     updateZipName();
     $('#upload-title').textContent = 'อัพโหลดเกมใหม่';
     $('#upload-desc').textContent = 'อัพโหลดเกมเว็บของคุณในรูปแบบไฟล์ .zip ระบบจะนำขึ้นเซิร์ฟเวอร์และสร้างลิงก์สำหรับเปิดเล่นให้อัตโนมัติ';
@@ -220,12 +310,15 @@
     setTab('upload');
     state.edit = g.slug;
     $('#f-title').value = g.title;
+    $('#f-desc').value = g.description || '';
+    $('#f-desc-count').textContent = $('#f-desc').value.length;
+    resetShots(g.shots || []);
     $('#upload-title').textContent = `แก้ไข / อัปเดตเกม: ${g.title} (${g.slug})`;
-    $('#upload-desc').textContent = 'คุณสามารถเปลี่ยนเฉพาะชื่อเกม หรือเลือกไฟล์ .zip ใหม่เพื่อแทนที่ไฟล์เกมเดิมทั้งหมดได้';
+    $('#upload-desc').textContent = 'คุณแก้ไขชื่อ รายละเอียด สกรีนช็อต หรือเลือกไฟล์ .zip ใหม่เพื่อแทนที่ไฟล์เกมเดิมทั้งหมดได้';
     $('#f-submit').textContent = 'บันทึกการเปลี่ยนแปลง';
     $('#slug-row').hidden = true;
     $('#f-cancel').hidden = false;
-    $('#upload-status').textContent = 'คำแนะนำ: หากไม่เลือกไฟล์ .zip ระบบจะแก้เฉพาะชื่อเกม แต่หากเลือกไฟล์ .zip ใหม่ ไฟล์เกมเดิมทั้งหมดจะถูกแทนที่';
+    $('#upload-status').textContent = 'คำแนะนำ: หากไม่เลือกไฟล์ .zip ระบบจะแก้เฉพาะข้อมูลเกม แต่หากเลือกไฟล์ .zip ใหม่ ไฟล์เกมเดิมทั้งหมดจะถูกแทนที่';
   }
   $('#f-cancel').onclick = () => setTab('mine');
 
@@ -233,6 +326,9 @@
     e.preventDefault();
     const fd = new FormData();
     fd.append('title', $('#f-title').value);
+    fd.append('description', $('#f-desc').value);
+    state.newShots.forEach((s) => fd.append('shots', s.file));
+    if (state.edit && state.dropShots.size) fd.append('removeShots', JSON.stringify([...state.dropShots]));
     const slug = $('#f-slug').value.trim();
     if (slug && !state.edit) fd.append('slug', slug);
 
@@ -264,6 +360,7 @@
       const me = await api('/me');
       state.user = me.user;
       state.admin = me.admin;
+      if (me.limits) state.limits = me.limits;
     } catch {}
     if (state.user) showApp();
     else showLogin();

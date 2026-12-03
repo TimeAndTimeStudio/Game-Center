@@ -13,6 +13,7 @@ const auth = require('./src/auth');
 const github = require('./src/github');
 const { collect, slugify, SLUG_RE, limits } = require('./src/upload');
 const { HttpError } = require('./src/errors');
+const shots = require('./src/shots');
 
 const isProd = process.env.NODE_ENV === 'production';
 let secret = process.env.SESSION_SECRET;
@@ -46,7 +47,7 @@ app.use(
         'default-src': ["'self'"],
         'script-src': ["'self'"],
         'style-src': ["'self'"],
-        'img-src': ["'self'", 'data:'],
+        'img-src': ["'self'", 'data:', 'blob:', pagesOrigin],
         'connect-src': ["'self'"],
         'frame-src': [pagesOrigin],
         'object-src': ["'none'"],
@@ -76,6 +77,16 @@ const today = () => new Date().toISOString().slice(0, 10);
 const cleanup = (files) => (files || []).forEach((f) => fs.unlink(f.path, () => {}));
 const err = (s, m) => new HttpError(s, m);
 
+function cleanDesc(t) {
+  const s = String(t || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (s.length > 1000) throw err(400, 'รายละเอียดต้องไม่เกิน 1,000 ตัวอักษร');
+  return s;
+}
+
 function cleanTitle(t) {
   const s = String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!s || s.length > 60) throw err(400, 'ชื่อเกมต้องยาว 1–60 ตัวอักษร');
@@ -85,6 +96,8 @@ function cleanTitle(t) {
 const publicGame = (slug, g) => ({
   slug,
   title: g.title,
+  description: g.description || '',
+  shots: (g.shots || []).map((p) => ({ path: p, url: `${github.pagesBase()}/${p}` })),
   owner: g.owner,
   updated: g.updated,
   files: g.files,
@@ -147,8 +160,16 @@ const requireGithub = (req, res, next) =>
 
 const upload = multer({
   dest: os.tmpdir(),
-  limits: { fileSize: Math.max(limits.zip, limits.file), files: limits.files },
+  limits: { fileSize: Math.max(limits.zip, limits.file), files: shots.limits.count + 1 },
 });
+// 'files' = ไฟล์ .zip ของเกม, 'shots' = รูปสกรีนช็อต
+const uploadFields = upload.fields([
+  { name: 'files', maxCount: 1 },
+  { name: 'shots', maxCount: shots.limits.count },
+]);
+const flat = (req) => Object.values(req.files || {}).flat();
+const gameFiles = (req) => (req.files && req.files.files) || [];
+const shotFiles = (req) => (req.files && req.files.shots) || [];
 
 // ---- auth routes ----
 app.post('/api/login', loginLimiter, (req, res) => {
@@ -164,7 +185,11 @@ app.post('/api/logout', (req, res) => {
 });
 app.get('/api/me', (req, res) => {
   const user = (req.session && req.session.user) || null;
-  res.json({ user, admin: user ? auth.isAdmin(user) : false });
+  res.json({
+    user,
+    admin: user ? auth.isAdmin(user) : false,
+    limits: { maxShots: shots.limits.count, maxShotMb: shots.limits.bytes / 1048576 },
+  });
 });
 
 // ---- games ----
@@ -179,31 +204,36 @@ app.get('/api/my/games', requireAuth, requireGithub, wrap(async (req, res) => {
   res.json({ games: auth.isAdmin(user) ? all : all.filter((g) => g.owner === user) });
 }));
 
-app.post('/api/games', requireAuth, requireGithub, uploadLimiter, upload.array('files'), wrap(async (req, res) => {
+app.post('/api/games', requireAuth, requireGithub, uploadLimiter, uploadFields, wrap(async (req, res) => {
   try {
     const user = req.session.user;
     const title = cleanTitle(req.body.title);
     let slug = req.body.slug ? slugify(req.body.slug) : slugify(title);
     if (!slug) slug = 'game-' + crypto.randomBytes(3).toString('hex');
     if (!SLUG_RE.test(slug)) throw err(400, 'slug ไม่ถูกต้อง');
-    const { files, bytes } = await collect(req.files, req.body.paths);
-    console.log(`[UPLOAD] user=${user} slug=${slug} title="${title}" files=${files.length} bytes=${bytes}`);
+    const description = cleanDesc(req.body.description);
+    const newShots = shots.readShots(shotFiles(req)).map((s) => ({ ...s, path: shots.shotPath(slug, s) }));
+    const { files, bytes } = await collect(gameFiles(req), req.body.paths);
+    console.log(`[UPLOAD] user=${user} slug=${slug} title="${title}" files=${files.length} bytes=${bytes} shots=${newShots.length}`);
 
     await github.transact(({ registry }) => {
       if (registry[slug]) {
         throw err(409, registry[slug].owner === user ? 'คุณมีเกมชื่อนี้อยู่แล้ว ใช้ปุ่ม "อัปเดต" แทน' : 'ชื่อนี้ถูกใช้แล้ว ลองชื่ออื่น');
       }
-      registry[slug] = { owner: user, title, updated: today(), files: files.length, bytes };
+      registry[slug] = { owner: user, title, description, shots: [...new Set(newShots.map((s) => s.path))], updated: today(), files: files.length, bytes };
       return {
-        files: files.map((f) => ({ path: `games/${slug}/${f.path}`, buffer: f.buffer })),
-        removePrefix: `games/${slug}/`,
+        files: [
+          ...files.map((f) => ({ path: `games/${slug}/${f.path}`, buffer: f.buffer })),
+          ...newShots.map((s) => ({ path: s.path, buffer: s.buffer })),
+        ],
+        removePrefix: [`games/${slug}/`, `shots/${slug}/`],
         registry,
         message: `upload: ${slug} by ${user}`,
       };
     });
     res.status(201).json({ slug, url: github.gameUrl(slug) });
   } finally {
-    cleanup(req.files);
+    cleanup(flat(req));
   }
 }));
 
@@ -217,33 +247,58 @@ const checkSlug = (slug) => {
   if (!SLUG_RE.test(slug)) throw err(400, 'slug ไม่ถูกต้อง');
 };
 
-app.put('/api/games/:slug', requireAuth, requireGithub, uploadLimiter, upload.array('files'), wrap(async (req, res) => {
+app.put('/api/games/:slug', requireAuth, requireGithub, uploadLimiter, uploadFields, wrap(async (req, res) => {
   try {
     const user = req.session.user;
     const slug = req.params.slug;
     checkSlug(slug);
     const newTitle = req.body.title ? cleanTitle(req.body.title) : null;
-    const pack = req.files && req.files.length ? await collect(req.files, req.body.paths) : null;
-    if (!pack && !newTitle) throw err(400, 'ไม่มีอะไรให้อัปเดต');
+    const newDesc = typeof req.body.description === 'string' ? cleanDesc(req.body.description) : null;
+    const addShots = shots.readShots(shotFiles(req)).map((s) => ({ ...s, path: shots.shotPath(slug, s) }));
+    let dropShots = [];
+    if (req.body.removeShots) {
+      try {
+        dropShots = JSON.parse(req.body.removeShots);
+      } catch {
+        throw err(400, 'removeShots ไม่ถูกต้อง');
+      }
+      if (!Array.isArray(dropShots) || dropShots.some((p) => typeof p !== 'string' || !shots.SHOT_RE.test(p))) {
+        throw err(400, 'removeShots ไม่ถูกต้อง');
+      }
+    }
+    const gf = gameFiles(req);
+    const pack = gf.length ? await collect(gf, req.body.paths) : null;
+    if (!pack && !newTitle && newDesc === null && !addShots.length && !dropShots.length) throw err(400, 'ไม่มีอะไรให้อัปเดต');
 
     await github.transact(({ registry }) => {
       const g = ownedOrThrow(registry, slug, user);
       if (newTitle) g.title = newTitle;
+      if (newDesc !== null) g.description = newDesc;
+      // ลบได้เฉพาะรูปที่เป็นของเกมนี้เท่านั้น
+      const drop = new Set(dropShots.filter((p) => (g.shots || []).includes(p)));
+      const kept = (g.shots || []).filter((p) => !drop.has(p));
+      const merged = [...new Set([...kept, ...addShots.map((s) => s.path)])];
+      if (merged.length > shots.limits.count) throw err(400, `มีสกรีนช็อตได้ไม่เกิน ${shots.limits.count} รูป`);
+      g.shots = merged;
       g.updated = today();
       if (pack) {
         g.files = pack.files.length;
         g.bytes = pack.bytes;
       }
       return {
-        files: pack ? pack.files.map((f) => ({ path: `games/${slug}/${f.path}`, buffer: f.buffer })) : [],
+        files: [
+          ...(pack ? pack.files.map((f) => ({ path: `games/${slug}/${f.path}`, buffer: f.buffer })) : []),
+          ...addShots.map((s) => ({ path: s.path, buffer: s.buffer })),
+        ],
         removePrefix: pack ? `games/${slug}/` : null,
+        removePaths: [...drop],
         registry,
         message: `update: ${slug} by ${user}`,
       };
     });
     res.json({ slug, url: github.gameUrl(slug) });
   } finally {
-    cleanup(req.files);
+    cleanup(flat(req));
   }
 }));
 
@@ -254,7 +309,7 @@ app.delete('/api/games/:slug', requireAuth, requireGithub, wrap(async (req, res)
   await github.transact(({ registry }) => {
     ownedOrThrow(registry, slug, user);
     delete registry[slug];
-    return { files: [], removePrefix: `games/${slug}/`, registry, message: `delete: ${slug} by ${user}` };
+    return { files: [], removePrefix: [`games/${slug}/`, `shots/${slug}/`], registry, message: `delete: ${slug} by ${user}` };
   });
   res.json({ ok: true });
 }));

@@ -79,6 +79,22 @@
             <span class="hint">ใช้เป็นชื่อลิงก์ท้าย URL (a–z, 0–9 และ - เท่านั้น) ห้ามซ้ำกับเกมที่มีอยู่แล้ว</span>
           </label>
 
+          <label>รายละเอียดเกม (ไม่บังคับ)
+            <textarea id="f-desc" maxlength="1000" rows="5" placeholder="เล่าสั้นๆ ว่าเกมนี้เกี่ยวกับอะไร วิธีเล่น หรือปุ่มควบคุม"></textarea>
+            <span class="hint"><span id="f-desc-count">0</span>/1000 ตัวอักษร · แสดงบนหน้ารวมเกมและหน้าเว็บสตูดิโอ</span>
+          </label>
+
+          <div class="field">
+            <span class="field-label">สกรีนช็อตเกม (ไม่บังคับ)</span>
+            <div class="file-picker">
+              <input id="f-shots" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+              <button class="btn" id="f-shots-btn" type="button">เพิ่มรูปสกรีนช็อต</button>
+              <span id="f-shots-name" class="file-name muted">ยังไม่ได้เลือกรูป</span>
+            </div>
+            <div id="shots-grid" class="shots-grid" hidden></div>
+            <span class="hint" id="shots-hint">รองรับ PNG, JPG, WEBP</span>
+          </div>
+
           <label>ไฟล์เกม (.zip เท่านั้น)
             <div class="file-picker">
               <input id="f-zip" class="sr-only" type="file" accept=".zip">
@@ -99,7 +115,7 @@
           <p class="eyebrow">ขั้นตอนสั้นๆ</p>
           <ol>
             <li><strong>เตรียมเกม</strong><span>รวมไฟล์เกมแล้วบีบอัดเป็น .zip โดยมี index.html อยู่ชั้นนอกสุด</span></li>
-            <li><strong>กรอกข้อมูล</strong><span>ตั้งชื่อเกม และรหัสลิงก์ (ถ้าต้องการ)</span></li>
+            <li><strong>กรอกข้อมูล</strong><span>ตั้งชื่อเกม เขียนรายละเอียด และแนบสกรีนช็อต (ถ้าต้องการ)</span></li>
             <li><strong>อัพโหลด</strong><span>กดปุ่มอัพโหลด แล้วรอประมาณ 1 นาที</span></li>
             <li><strong>แชร์ลิงก์</strong><span>กลับไปหน้า “เกมของฉัน” แล้วกด “คัดลอกลิงก์”</span></li>
           </ol>
